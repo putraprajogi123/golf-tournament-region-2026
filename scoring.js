@@ -1,18 +1,23 @@
-/* Golf Tournament Region 2026 — Data lapangan & perhitungan System 36
+/* Golf Tournament Region 2026 — Data lapangan & perhitungan
+ * Sesuai Ketentuan Pertandingan 6th SIPEF Golf Tournament:
+ *   System 36 Handicap of the Day → dialokasikan per Stroke Index → Standard Net Stableford.
+ *   Pemenang = total poin Net Stableford TERTINGGI. Skor maksimal per hole = Double Par.
+ *   Seri → count back back nine (10–18, 13–18, 16–18, 18) berdasarkan poin.
  * Dipakai oleh app.js (browser) dan oleh test (Node).
  */
 (function (root) {
   'use strict';
 
   var COURSE = {
-    name: 'Lapangan Golf Bukit Barisan, Tuntungan',
-    tee: 'B',
+    name: 'Noble Hills by Bukit Barisan Country Club',
     par: [4, 4, 5, 3, 4, 4, 5, 3, 4, 4, 3, 5, 4, 5, 3, 4, 4, 4],
     si: [17, 13, 5, 9, 1, 7, 3, 11, 15, 18, 12, 4, 16, 6, 14, 2, 10, 8],
-    meter: [256, 346, 460, 174, 388, 353, 493, 164, 281, 295, 160, 483, 337, 458, 127, 395, 360, 363]
+    meter: [256, 346, 460, 174, 388, 353, 493, 164, 281, 295, 160, 483, 337, 458, 127, 395, 360, 363] // Tee Biru (Men)
   };
 
-  // Poin System 36 untuk satu hole.
+  function maxStroke(i) { return COURSE.par[i] * 2; } // Double Par
+
+  // Poin System 36 untuk satu hole (dipakai untuk menghitung Handicap of the Day).
   function holePoints(strokes, par) {
     var d = strokes - par;
     if (d <= 0) return 2;   // par atau lebih baik
@@ -37,59 +42,77 @@
     return typeof v === 'number' && isFinite(v) && v >= 1;
   }
 
+  // Pukulan handicap yang diterima di hole dengan stroke index `si` untuk HCP `hcp` (0–36).
+  function strokesReceived(hcp, si) {
+    return Math.floor(hcp / 18) + (si <= hcp % 18 ? 1 : 0);
+  }
+
+  // Poin Standard Net Stableford untuk satu hole.
+  function stablefordPoints(gross, par, received) {
+    return Math.max(0, 2 + par - (gross - received));
+  }
+
   // Ringkasan satu kartu: holes = array 18 (angka atau null).
   function summarize(holes) {
     var par = COURSE.par;
-    var thru = 0, gross = 0, pts = 0, parPlayed = 0;
-    var out = { gross: 0, pts: 0, par: 0, n: 0 }, inn = { gross: 0, pts: 0, par: 0, n: 0 };
+    var thru = 0, gross = 0, s36 = 0, parPlayed = 0;
+    var g = [];
+    var out = { gross: 0, s36: 0, stb: 0, par: 0, n: 0 }, inn = { gross: 0, s36: 0, stb: 0, par: 0, n: 0 };
     for (var i = 0; i < 18; i++) {
       var v = holes ? holes[i] : null;
-      if (!isScore(v)) continue;
+      if (!isScore(v)) { g.push(null); continue; }
+      v = Math.min(Math.round(v), maxStroke(i)); // batas Double Par
+      g.push(v);
       var p = holePoints(v, par[i]);
-      thru++; gross += v; pts += p; parPlayed += par[i];
+      thru++; gross += v; s36 += p; parPlayed += par[i];
       var half = i < 9 ? out : inn;
-      half.gross += v; half.pts += p; half.par += par[i]; half.n++;
+      half.gross += v; half.s36 += p; half.par += par[i]; half.n++;
     }
     var finished = thru === 18;
-    var hcp = finished ? 36 - pts : null;
-    var net = finished ? gross - hcp : null;
+    var hcp = finished ? 36 - s36 : null;
+    var stbHoles = null, stb = null, net = null;
+    if (finished) {
+      stbHoles = [];
+      stb = 0;
+      for (var j = 0; j < 18; j++) {
+        var sp = stablefordPoints(g[j], par[j], strokesReceived(hcp, COURSE.si[j]));
+        stbHoles.push(sp);
+        stb += sp;
+        (j < 9 ? out : inn).stb += sp;
+      }
+      net = gross - hcp;
+    }
     return {
-      thru: thru, gross: gross, pts: pts, toPar: gross - parPlayed,
-      finished: finished, hcp: hcp, net: net, out: out, inn: inn
+      thru: thru, gross: gross, s36: s36, pts: s36, toPar: gross - parPlayed,
+      finished: finished, hcp: hcp, net: net, stb: stb, stbHoles: stbHoles,
+      capped: g, out: out, inn: inn
     };
   }
 
-  // Nilai countback (net): back 9, 6, 3, 1 hole terakhir (hole 10–18, 13–18, 16–18, 18)
-  // dikurangi 1/2, 1/3, 1/6, 1/18 handicap.
-  function countbackValues(holes, hcp) {
-    function sum(a, b) { var s = 0; for (var i = a; i <= b; i++) s += holes[i - 1]; return s; }
-    return [
-      sum(10, 18) - hcp / 2,
-      sum(13, 18) - hcp / 3,
-      sum(16, 18) - hcp / 6,
-      sum(18, 18) - hcp / 18
-    ];
+  // Count back berdasarkan poin Stableford: back 9, 6, 3, 1 hole terakhir (lebih tinggi lebih baik).
+  function countbackValues(stbHoles) {
+    function sum(a, b) { var s = 0; for (var i = a; i <= b; i++) s += stbHoles[i - 1]; return s; }
+    return [sum(10, 18), sum(13, 18), sum(16, 18), sum(18, 18)];
   }
 
-  function cmpCountback(a, b) {
-    for (var i = 0; i < a.length; i++) {
-      var d = a[i] - b[i];
-      if (Math.abs(d) > 1e-9) return d;
-    }
+  function cmpCountback(a, b) { // negatif = a lebih baik
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i];
     return 0;
   }
+
+  var AWARDS = ['Best Point 1', 'Best Point 2', 'Best Point 3', 'Harapan 1', 'Harapan 2'];
 
   // players: [{id, nama, kategori, holes}] → baris leaderboard terurut.
   function rankPlayers(players) {
     var rows = players.map(function (p) {
       var s = summarize(p.holes);
       return { id: p.id, nama: p.nama, kategori: p.kategori, holes: p.holes, s: s,
-        cb: s.finished ? countbackValues(p.holes, s.hcp) : null, pos: null, posLabel: '–', byCountback: false };
+        cb: s.finished ? countbackValues(s.stbHoles) : null, pos: null, posLabel: '–', byCountback: false, award: null };
     });
     var fin = rows.filter(function (r) { return r.s.finished; });
     var run = rows.filter(function (r) { return !r.s.finished; });
     fin.sort(function (a, b) {
-      if (a.s.net !== b.s.net) return a.s.net - b.s.net;
+      if (a.s.stb !== b.s.stb) return b.s.stb - a.s.stb;
       var c = cmpCountback(a.cb, b.cb);
       if (c !== 0) return c;
       return a.nama.localeCompare(b.nama);
@@ -98,15 +121,17 @@
       var r = fin[i];
       var prev = i > 0 ? fin[i - 1] : null;
       var next = i < fin.length - 1 ? fin[i + 1] : null;
-      var sameAsPrev = prev && prev.s.net === r.s.net && cmpCountback(prev.cb, r.cb) === 0;
+      var sameAsPrev = prev && prev.s.stb === r.s.stb && cmpCountback(prev.cb, r.cb) === 0;
+      var sameAsNext = next && next.s.stb === r.s.stb && cmpCountback(next.cb, r.cb) === 0;
       r.pos = sameAsPrev ? prev.pos : i + 1;
-      var tied = sameAsPrev || (next && next.s.net === r.s.net && cmpCountback(next.cb, r.cb) === 0);
+      var tied = sameAsPrev || sameAsNext;
       r.posLabel = (tied ? 'T' : '') + r.pos;
-      r.byCountback = !tied && ((prev && prev.s.net === r.s.net) || (next && next.s.net === r.s.net));
+      r.byCountback = !tied && !!((prev && prev.s.stb === r.s.stb) || (next && next.s.stb === r.s.stb));
+      r.award = r.pos <= 5 ? AWARDS[r.pos - 1] : null;
     }
     run.sort(function (a, b) {
       if (b.s.thru !== a.s.thru) return b.s.thru - a.s.thru;
-      if (b.s.pts !== a.s.pts) return b.s.pts - a.s.pts;
+      if (b.s.s36 !== a.s.s36) return b.s.s36 - a.s.s36;
       return a.nama.localeCompare(b.nama);
     });
     return fin.concat(run);
@@ -120,7 +145,8 @@
     return o;
   }
 
-  var api = { COURSE: COURSE, holePoints: holePoints, holeLabel: holeLabel, summarize: summarize,
+  var api = { COURSE: COURSE, maxStroke: maxStroke, holePoints: holePoints, holeLabel: holeLabel,
+    strokesReceived: strokesReceived, stablefordPoints: stablefordPoints, summarize: summarize,
     countbackValues: countbackValues, rankPlayers: rankPlayers, playOrder: playOrder, isScore: isScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Scoring = api;

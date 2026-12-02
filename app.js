@@ -290,7 +290,9 @@
     img.alt = 'Peta GPS Hole ' + cur;
     $('c-par').textContent = par;
     $('c-si').textContent = C.si[i];
-    $('c-m').textContent = C.meter[i] + ' m';
+    var ladies = profile && profile.kategori === 'Ladies';
+    $('c-mlbl').textContent = ladies ? 'TEE' : 'TEE BIRU';
+    $('c-m').textContent = ladies ? 'Merah' : C.meter[i] + ' m';
 
     var dh = '';
     for (var h = 1; h <= 18; h++) {
@@ -301,7 +303,8 @@
     var active = $('dots').querySelector('.cur');
     if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
 
-    if (edit == null) edit = holes[i] != null ? holes[i] : par;
+    if (edit == null) edit = holes[i] != null ? Math.min(holes[i], SC.maxStroke(i)) : par;
+    $('s-max').textContent = '(maks ' + SC.maxStroke(i) + ')';
     renderStepper();
     $('saved-note').textContent = holes[i] != null ? 'Tersimpan: ' + holes[i] : 'Belum diisi';
     $('b-prev').textContent = '‹ Hole ' + prevInOrder(cur);
@@ -321,7 +324,7 @@
     if (b) goHole(Number(b.getAttribute('data-h')));
   });
   $('s-minus').addEventListener('click', function () { if (edit > 1) { edit--; renderStepper(); } });
-  $('s-plus').addEventListener('click', function () { if (edit < 15) { edit++; renderStepper(); } });
+  $('s-plus').addEventListener('click', function () { if (edit < SC.maxStroke(cur - 1)) { edit++; renderStepper(); } else toast('Maksimal Double Par = ' + SC.maxStroke(cur - 1) + ' pukulan'); });
   $('b-prev').addEventListener('click', function () { goHole(prevInOrder(cur)); });
   $('b-save').addEventListener('click', saveHole);
   $('b-clear').addEventListener('click', function () {
@@ -364,23 +367,24 @@
   function renderKartu() {
     var s = SC.summarize(holes);
     $('k-gross').textContent = s.gross;
-    $('k-pts').textContent = s.pts;
+    $('k-pts').textContent = s.s36;
     $('k-hcp').textContent = s.finished ? s.hcp : '–';
-    $('k-net').textContent = s.finished ? s.net : '–';
-    $('k-note').textContent = s.finished ? 'Ronde selesai — HCP & Net dihitung dengan System 36.' : 'Thru ' + s.thru + '/18 · HCP & Net tampil setelah 18 hole.';
+    $('k-net').textContent = s.finished ? s.stb : '–';
+    $('k-note').textContent = s.finished ? 'Ronde selesai — POIN = total Net Stableford (penentu juara).' : 'Thru ' + s.thru + '/18 · HCP & POIN Stableford tampil setelah 18 hole.';
     var html = '';
     [[0, 'OUT', s.out], [9, 'IN', s.inn]].forEach(function (hf) {
       var a = hf[0], p = 0;
-      html += '<div class="tbl"><div class="tr th"><span>HOLE</span><span>PAR</span><span>SKOR</span><span>POIN</span></div>';
+      html += '<div class="tbl"><div class="tr tk th"><span>HOLE</span><span>PAR</span><span>SKOR</span><span>S36</span><span>STB</span></div>';
       for (var i = a; i < a + 9; i++) {
-        var v = holes[i], par = C.par[i];
+        var v = s.capped[i], par = C.par[i];
         p += par;
-        html += '<button type="button" class="tr trow" data-h="' + (i + 1) + '" aria-label="Koreksi hole ' + (i + 1) + '">' +
+        html += '<button type="button" class="tr tk trow" data-h="' + (i + 1) + '" aria-label="Koreksi hole ' + (i + 1) + '">' +
           '<span class="hn">' + (i + 1) + '</span><span class="pp">' + par + '</span>' +
           '<span>' + (v != null ? '<span class="' + mark(v, par) + '">' + v + '</span>' : '<span class="pp">–</span>') + '</span>' +
-          '<span class="pt">' + (v != null ? SC.holePoints(v, par) : '') + '</span></button>';
+          '<span class="pp">' + (v != null ? SC.holePoints(v, par) : '') + '</span>' +
+          '<span class="pt">' + (s.finished ? s.stbHoles[i] : '') + '</span></button>';
       }
-      html += '<div class="tr tsum"><span>' + hf[1] + '</span><span>' + p + '</span><span>' + (hf[2].n ? hf[2].gross : '–') + '</span><span>' + hf[2].pts + '</span></div></div>';
+      html += '<div class="tr tk tsum"><span>' + hf[1] + '</span><span>' + p + '</span><span>' + (hf[2].n ? hf[2].gross : '–') + '</span><span>' + hf[2].s36 + '</span><span>' + (s.finished ? hf[2].stb : '–') + '</span></div></div>';
     });
     $('k-halves').innerHTML = html;
   }
@@ -458,16 +462,19 @@
       var s = r.s, me = profile && r.id === profile.id;
       var top = s.finished && r.pos === 1;
       var sub, subCls = '';
-      if (s.finished) { sub = r.byCountback ? 'Selesai · CB' : 'Selesai'; if (r.byCountback) subCls = 'cb'; }
+      if (s.finished) {
+        sub = (r.award && r.posLabel.charAt(0) !== 'T' ? r.award : 'Selesai') + (r.byCountback ? ' · CB' : '');
+        subCls = r.byCountback ? 'cb' : r.award ? 'aw' : '';
+      }
       else if (s.thru === 0) sub = 'Belum mulai';
       else { sub = 'Sedang main · Thru ' + s.thru; subCls = 'run'; }
       html += '<div class="lgrid lrow' + (top ? ' top' : me ? ' me' : '') + '">' +
         '<span><span class="pos' + (top ? ' p1' : s.finished ? ' fin' : '') + '">' + esc(s.finished ? r.posLabel : '–') + '</span></span>' +
         '<span class="pname"><b>' + esc(r.nama) + (me ? ' (Anda)' : '') + '</b><small class="' + subCls + '">' + esc(sub) + '</small></span>' +
         '<span class="c">' + (s.thru ? s.gross : '–') + '</span>' +
-        '<span class="c">' + (s.thru ? s.pts : '–') + '</span>' +
+        '<span class="c">' + (s.thru ? s.s36 : '–') + '</span>' +
         '<span class="c">' + (s.finished ? s.hcp : '–') + '</span>' +
-        '<span class="c netv">' + (s.finished ? s.net : '–') + '</span></div>';
+        '<span class="c netv">' + (s.finished ? s.stb : '–') + '</span></div>';
       if (isAdmin && !me) {
         html += '<div class="adm' + (top ? ' top' : '') + '"><button type="button" data-ren="' + esc(r.id) + '" data-nm="' + esc(r.nama) + '">Ganti nama</button>' +
           '<button type="button" class="del" data-del="' + esc(r.id) + '" data-nm="' + esc(r.nama) + '">Hapus</button></div>';
@@ -522,7 +529,7 @@
     var html = '';
     [[0, 'OUT'], [9, 'IN']].forEach(function (hf) {
       var a = hf[0], p = 0, m = 0;
-      html += '<div class="tbl"><div class="tr tr5 th"><span>HOLE</span><span>PAR</span><span>S.I.</span><span>JARAK</span></div>';
+      html += '<div class="tbl"><div class="tr tr5 th"><span>HOLE</span><span>PAR</span><span>S.I.</span><span>BIRU (m)</span></div>';
       for (var i = a; i < a + 9; i++) {
         p += C.par[i]; m += C.meter[i];
         html += '<div class="tr tr5 irow"><span class="num" style="font-family:inherit;font-weight:700">' + (i + 1) + '</span><span>' + C.par[i] + '</span>' +

@@ -2,7 +2,7 @@
  * Menyimpan aplikasi & 18 gambar hole di HP agar tetap jalan saat sinyal lemah.
  * Naikkan VERSION setiap kali ada perubahan file supaya HP mengambil versi baru.
  */
-const VERSION = 'gtr26-v1';
+const VERSION = 'gtr26-v2';
 const ASSETS = [
   './',
   'index.html',

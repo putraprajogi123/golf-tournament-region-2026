@@ -1,12 +1,15 @@
 # Golf Tournament Region 2026
 
 Scorecard per pemain dan leaderboard **System 36** untuk turnamen golf antar region.
-**Lapangan Golf Bukit Barisan, Tuntungan · Sabtu, 05 Desember 2026**
+**Noble Hills by Bukit Barisan Country Club · Sabtu, 05 Desember 2026**
+
+> Aplikasi ini adalah **pemantau skor internal Region NS**. Hasil resmi tetap dari kartu skor dan *Designated Electronic Scorer* Komite.
 
 - Pemain mengetik nama, memilih **Men / Ladies**, lalu memilih hole awal. Tidak perlu mendaftar.
 - Setiap hole menampilkan gambar GPS, Par, S.I., dan jarak Tee B. Setelah isi stroke, tekan **Simpan & Lanjut**.
-- **Kartu Saya** menampilkan Gross, Poin, HCP, dan Net. Tap salah satu hole untuk mengoreksi skornya.
-- **Leaderboard** dipisah Men / Ladies, diurutkan dari Net terendah. Kalau Net seri, dipakai countback. Leaderboard ter-update otomatis setiap 30 detik.
+- **Kartu Saya** menampilkan Gross, poin S36, HCP of the Day, dan POIN Net Stableford. Tap salah satu hole untuk mengoreksi skornya.
+- **Leaderboard** dipisah Men / Ladies, diurutkan dari **POIN Net Stableford tertinggi**, dengan tanda Best Point 1–3 dan Harapan 1–2. Kalau poin seri, dipakai count back. Leaderboard ter-update otomatis setiap 30 detik.
+- Skor maksimal per hole = **Double Par**.
 - Aplikasi tetap jalan saat sinyal lemah. Skor disimpan dulu di HP, lalu terkirim otomatis begitu sinyal kembali.
 - Bisa dipasang di layar utama **Android dan iPhone** seperti aplikasi biasa (PWA).
 
@@ -73,17 +76,15 @@ Ikon "Golf Region 2026" akan muncul di layar utama. Pastikan aplikasi dibuka min
 - Pemain yang belum mengisi satu hole pun tidak tampil di leaderboard. Jadi panitia atau layar TV bisa login dengan nama apa saja tanpa ikut tampil.
 - Semua data bisa dicek langsung di Google Sheet. Sheet **Log** mencatat setiap penyimpanan skor.
 
-## Aturan perhitungan (System 36)
-| Hasil di satu hole | Poin |
-|---|---|
-| Par atau lebih baik | 2 |
-| Bogey (+1) | 1 |
-| Double bogey atau lebih | 0 |
+## Aturan perhitungan (sesuai Ketentuan Pertandingan 6th SIPEF Golf Tournament)
+1. **Poin System 36 per hole** (dari gross, maks. Double Par): Par atau lebih baik = 2 · Bogey = 1 · Double bogey+ = 0.
+2. **HCP of the Day = 36 − total poin S36.**
+3. HCP dibagi ke tiap hole sesuai **Stroke Index**. Contoh: HCP 10 berarti hole S.I. 1–10 mendapat 1 pukulan. HCP 20 berarti semua hole mendapat 1 pukulan, ditambah 1 lagi untuk S.I. 1–2.
+4. **Net per hole** = gross − pukulan handicap, lalu diubah ke **Standard Net Stableford**: net double bogey+ = 0 · net bogey = 1 · net par = 2 · net birdie = 3 · net eagle = 4 · net albatross = 5.
+5. **Juara = total POIN Stableford tertinggi.** Leaderboard menandai Best Point 1–3 dan Harapan 1–2 untuk Men dan Ladies.
+6. **Seri:** count back poin di back nine: hole 10–18 → 13–18 → 16–18 → 18. Kalau masih sama, ditandai **T** dan diputuskan Komite.
 
-- **HCP = 36 − total poin**, **Net = Gross − HCP**. Juara ditentukan dari **Net terendah**.
-- HCP dan Net baru tampil setelah 18 hole selesai.
-- **Countback** dipakai kalau Net seri: dibandingkan Net di back 9 (hole 10–18), lalu 6 hole terakhir (13–18), 3 hole terakhir (16–18), dan hole 18. Rumusnya: gross bagian tersebut dikurangi ½, ⅓, ⅙, dan 1/18 HCP. Kalau masih sama, posisi ditandai **T** (seri).
-- Catatan penting: dengan System 36, pemain yang hanya mencetak par, bogey, dan double bogey akan selalu mendapat Net 72. Net baru turun kalau ada birdie, dan naik kalau ada triple bogey atau lebih. Karena itu countback akan sering dipakai. Sebaiknya aturan ini disampaikan ke peserta sebelum main.
+HCP dan POIN baru tampil setelah 18 hole selesai.
 
 ## Nama sama
 Kalau pemain mengetik nama yang sudah dipakai di kategori yang sama, aplikasi akan bertanya **"Apakah itu Anda?"**
