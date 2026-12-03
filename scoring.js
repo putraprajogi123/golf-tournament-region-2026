@@ -11,9 +11,13 @@
   var COURSE = {
     name: 'Noble Hills by Bukit Barisan Country Club',
     par: [4, 4, 5, 3, 4, 4, 5, 3, 4, 4, 3, 5, 4, 5, 3, 4, 4, 4],
-    si: [17, 13, 5, 9, 1, 7, 3, 11, 15, 18, 12, 4, 16, 6, 14, 2, 10, 8],
-    meter: [256, 346, 460, 174, 388, 353, 493, 164, 281, 295, 160, 483, 337, 458, 127, 395, 360, 363] // Tee Biru (Men)
+    // Sumber: kartu skor lapangan terbaru (Des 2026)
+    si: [17, 5, 13, 9, 1, 7, 3, 11, 15, 18, 12, 4, 16, 6, 14, 2, 10, 8],
+    meter: [257, 347, 461, 175, 389, 354, 494, 165, 282, 295, 160, 484, 337, 458, 127, 396, 360, 364], // Tee Biru (Men) total 5.905 m
+    meterRed: [218, 244, 381, 144, 283, 263, 394, 125, 229, 225, 117, 381, 239, 348, 78, 295, 261, 281] // Tee Merah (Ladies) total 4.506 m
   };
+
+  function teeMeters(kategori) { return kategori === 'Ladies' ? COURSE.meterRed : COURSE.meter; }
 
   function maxStroke(i) { return COURSE.par[i] * 2; } // Double Par
 
@@ -145,7 +149,7 @@
     return o;
   }
 
-  var api = { COURSE: COURSE, maxStroke: maxStroke, holePoints: holePoints, holeLabel: holeLabel,
+  var api = { COURSE: COURSE, teeMeters: teeMeters, maxStroke: maxStroke, holePoints: holePoints, holeLabel: holeLabel,
     strokesReceived: strokesReceived, stablefordPoints: stablefordPoints, summarize: summarize,
     countbackValues: countbackValues, rankPlayers: rankPlayers, playOrder: playOrder, isScore: isScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

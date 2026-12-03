@@ -291,8 +291,8 @@
     $('c-par').textContent = par;
     $('c-si').textContent = C.si[i];
     var ladies = profile && profile.kategori === 'Ladies';
-    $('c-mlbl').textContent = ladies ? 'TEE' : 'TEE BIRU';
-    $('c-m').textContent = ladies ? 'Merah' : C.meter[i] + ' m';
+    $('c-mlbl').textContent = ladies ? 'TEE MERAH' : 'TEE BIRU';
+    $('c-m').textContent = SC.teeMeters(profile && profile.kategori)[i] + ' m';
 
     var dh = '';
     for (var h = 1; h <= 18; h++) {
@@ -527,13 +527,18 @@
   /* ---------- INFO ---------- */
   function renderInfo() {
     var html = '';
+    var ladies = profile && profile.kategori === 'Ladies';
+    var tm = SC.teeMeters(profile && profile.kategori);
+    var tot = tm.reduce(function (x, y) { return x + y; }, 0);
+    $('i-teelbl').textContent = ladies ? 'JARAK MERAH' : 'JARAK BIRU';
+    $('i-tot').textContent = fmtM(tot) + ' m';
     [[0, 'OUT'], [9, 'IN']].forEach(function (hf) {
       var a = hf[0], p = 0, m = 0;
-      html += '<div class="tbl"><div class="tr tr5 th"><span>HOLE</span><span>PAR</span><span>S.I.</span><span>BIRU (m)</span></div>';
+      html += '<div class="tbl"><div class="tr tr5 th"><span>HOLE</span><span>PAR</span><span>S.I.</span><span>' + (ladies ? 'MERAH' : 'BIRU') + ' (m)</span></div>';
       for (var i = a; i < a + 9; i++) {
-        p += C.par[i]; m += C.meter[i];
+        p += C.par[i]; m += tm[i];
         html += '<div class="tr tr5 irow"><span class="num" style="font-family:inherit;font-weight:700">' + (i + 1) + '</span><span>' + C.par[i] + '</span>' +
-          '<span style="color:var(--muted)">' + C.si[i] + '</span><span>' + C.meter[i] + '</span></div>';
+          '<span style="color:var(--muted)">' + C.si[i] + '</span><span>' + tm[i] + '</span></div>';
       }
       html += '<div class="tr tr5 tsum"><span>' + hf[1] + '</span><span>' + p + '</span><span></span><span>' + fmtM(m) + '</span></div></div>';
     });

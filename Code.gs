@@ -1,6 +1,6 @@
 /**
  * Golf Tournament Region 2026 — Backend (Google Apps Script + Google Sheets)
- * Lapangan Golf Bukit Barisan, Tuntungan — 05 Desember 2026
+ * Noble Hills by Bukit Barisan Country Club — 05 Desember 2026
  *
  * CARA PASANG (ringkas, detail di README.md):
  *  1. Buat Google Sheet baru → Extensions → Apps Script → tempel file ini.
